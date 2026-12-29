@@ -3,9 +3,10 @@
    Düşmanları ve odaların akışını tek kişi, kurucu yürütür; ötekiler düşmanları ondan alır, vuruşlarını ona bildirir.
    Bağlantı: Claude'daki sayfada "room" yeteneği, başka her yerde ag.js (oda koduyla, davetsiz). Herkes kendi son hâlini (presence) saniyede 20 kez yazar; kaybolan ileti olmaz, eskisi yenisinin üstüne yazılır.
    Vuruş gibi kaçırılmaması gerekenler sıra numarasıyla yazılır ve kurucu onaylayana kadar orada kalır.
-   Kurucu çıkarsa en eski oyuncu devralır. */
+   Kurucu çıkarsa en eski oyuncu devralır.
+   Ötekiler ve düşmanlar, gönderenin kendi saatine göre biraz geriden (yaklaşık 0,1 sn) oynatılır: paketler düzensiz gelse de yol iki bilinen nokta arasında akar, tahmin edilip düzeltilmez. */
 Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
-  const VER = 1, MAX = 4, KINDS = ['raider', 'guard', 'archer', 'reis'], ST = ['spawn', 'walk', 'atk', 'stun', 'held', 'hop', 'thrown', 'dead'], PST = ['idle', 'dodge', 'move', 'charge', 'aim', 'cast', 'guard', 'hold', 'hurt', 'dead'], SHK = ['bolt', 'spark', 'dalga'], ZNK = ['ates', 'rain', 'meteor', 'hole', 'trap', 'fitil'], FXK = ['beam', 'bolt', 'blast'];
+  const VER = 2, MAX = 4, KINDS = ['raider', 'guard', 'archer', 'reis'], ST = ['spawn', 'walk', 'atk', 'stun', 'held', 'hop', 'thrown', 'dead'], PST = ['idle', 'dodge', 'move', 'charge', 'aim', 'cast', 'guard', 'hold', 'hurt', 'dead'], SHK = ['bolt', 'spark', 'dalga'], ZNK = ['ates', 'rain', 'meteor', 'hole', 'trap', 'fitil'], FXK = ['beam', 'bolt', 'blast'];
   const COLS = ['#ffd27a', '#8fe3cf', '#c9a2f5', '#ff9d88'], AIDS = Object.fromEntries(KINDS.map(k => [k, Object.keys(FOES[k].atk)]));
   const nu = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d, arr = v => Array.isArray(v) ? v : [], hex = c => /^#[0-9a-f]{3,6}$/i.test(c) ? c : '#ffffff', txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>&"]/g, '').trim().slice(0, n);
   let lobby = null, room = null, solo = false, code = '', ord = -1, seq = 0, ev = [], acks = {}, tick = 0, qn = 0, nid = 1, runId = 0, gate = 0, gateD = -1, state = 'kapali', tried = false, okD = 0, lastAd = '', since = 0, wk = null, lastStep = 0;
@@ -63,7 +64,7 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
   function rowR() { return G.mode === 'oda' && RUN ? [runId, RUN.adv, RUN.d, RUN.type, Math.round(RM.x1 - RM.x0), G.phase, G.doors.map(d => d.type).join(), G.doors.length && G.doors[0].open ? 1 : 0, RUN.won ? 1 : 0] : [0, 0, 0, '', 0, 'koy', '', 0, 0]; }
   function push(first) {
     if (!room) return; const t = now(), hostAck = CO.host ? 0 : ackOf(); ev = ev.filter(e => t - e.t < (CO.host ? 600 : 500) || (!CO.host && e[0] > hostAck)); const vis = ev.map(e => e.slice()); // seq: [no, tür, ...]
-    const d = { k: code, v: VER, o: ord, q: ++qn, p: rowP(), h: vis, a: CO.host ? acks : null, e: CO.host && G.mode === 'oda' ? G.en.filter(e => e.nid || (e.nid = nid++)).map(rowE) : null, r: CO.host ? rowR() : null };
+    const d = { k: code, v: VER, o: ord, q: ++qn, t: tick, p: rowP(), h: vis, a: CO.host ? acks : null, e: CO.host && G.mode === 'oda' ? G.en.filter(e => e.nid || (e.nid = nid++)).map(rowE) : null, r: CO.host ? rowR() : null };
     if (first || qn % 20 === 0) d.i = { n: nick, f: PF.eq, l: look, lv: PF.lv, w: G.p.w }; let n = JSON.stringify(d).length; while (n > 3500 && d.h.length > 6) { d.h.splice(CO.host ? 0 : d.h.length >> 1, CO.host ? 4 : d.h.length); n = JSON.stringify(d).length; } if (n > 3700 && d.e) d.e = d.e.slice(0, 24);
     try { Promise.resolve(room.presence(d)).catch(() => { }); } catch (e) { }
   }
@@ -75,18 +76,31 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
     for (const q of L) {
       const d = q.presence; seen.add(q.peer); let r = pl.get(q.peer); const o = nu(d.o, 0, 1e6, 99);
       if (!r) { if (pl.size >= MAX - 1 && CO.host) continue; r = Object.assign(newPlayer('sword'), { peer: q.peer, ord: o, q: -1, at: t, lastEv: -1, ack: 0, nx: 0, ny: 0, vx: 0, vy: 0, place: -9, name: '', form: 'uzun', look: Art.clean({}), mv0: {}, rv: 0, ok: 0, run: 0, kk: null, dirty: true, first: true, seed: q.peer.charCodeAt(0) % 9 }); pl.set(q.peer, r); }
-      if (d.q === r.q) continue; r.q = d.q; r.at = t; r.ord = o; if (d.i && typeof d.i === 'object') info(r, d.i); player(r, arr(d.p)); events(r, arr(d.h)); if (d.a && typeof d.a === 'object') r.ack = nu(d.a[mine], 0, 1e9, 0); r.r = Array.isArray(d.r) ? d.r : null; r.e = Array.isArray(d.e) ? d.e : null; r.fresh = true;
+      if (d.q === r.q) continue; r.q = d.q; r.at = t; r.ord = o; if (d.i && typeof d.i === 'object') info(r, d.i); const ack = d.a && typeof d.a === 'object' ? nu(d.a[mine], 0, 1e9, 0) : 0, late = []; if (ack) r.ack = ack; events(r, arr(d.h), late); clock(r, { T: nu(d.t, 0, 1e9, 0), p: arr(d.p), late, ack, r: Array.isArray(d.r) ? d.r : null, e: Array.isArray(d.e) ? d.e.slice(0, 40) : null });
       if (r.first && r.hello) { r.first = false; if (now() - since > 1500 || CO.host) { UI.toast('coop', (r.name || 'Bir oyuncu') + ' katıldı', FORMS[r.form].n + ' kuşanmış'); sfx('level'); } adv(); CO.ui(); }
     }
     for (const [k, r] of pl) if (!seen.has(k) ? t - r.at > 1200 : t - r.at > 9000) { pl.delete(k); delete acks[k]; if (!r.first) UI.toast('coop', (r.name || 'Bir oyuncu') + ' ayrıldı', ''); adv(); CO.ui(); }
     if (!CO.host) for (const r of pl.values()) if (r.ord === ord && r.peer < mine) { ord = 1 + Math.max(...[...pl.values()].map(q => q.ord)); break; }
     CO.n = pl.size + 1; const h = hostP(), was = CO.host; CO.host = !h || ord < h.ord || (ord === h.ord && mine < h.peer); if (was && !CO.host && lobby && lobby.p2p) lobby.kapat(); if (CO.host && !was) { if (now() - since < 1500 && !pl.size) CO.host = false; else { if (G.mode === 'oda' && RUN) adopt(); UI.toast('coop', 'Odayı sen yürütüyorsun', 'Kurucu ayrıldı, oyun sende sürüyor'); adv(); CO.ui(); } }
-    CO.gs = !CO.host && G.mode === 'oda'; const w = place(); mates = [...pl.values()].filter(r => r.place === w && !r.first && t - r.at < 4000 && (w <= 0 || r.run === runId)); if (!CO.host && h) follow(h);
+    CO.gs = !CO.host && G.mode === 'oda'; const w = place(); mates = [...pl.values()].filter(r => r.place === w && !r.first && t - r.at < 4000 && (w <= 0 || r.run === runId));
+  }
+  /* gönderenin saatini izle: en az geciken paket saati verir, düzensizlik arttıkça oynatma biraz daha geriden gelir */
+  function clock(r, s) {
+    if (!r.Q || s.T < r.T1 - 120) { r.Q = []; r.off = undefined; r.T1 = -1; r.cur = null; } if (s.T <= r.T1) return; const o = tick - s.T; if (r.off === undefined) { r.off = o; r.jit = 2; r.iv = 4; } else { r.iv += (clamp(s.T - r.T1, 1, 12) - r.iv) * .15; const l = o - r.off; if (l < 0) r.off = o; else r.off += l * .02; r.jit = Math.max(r.jit * .985, Math.min(Math.max(0, l), 18)); }
+    r.T1 = s.T; if (s.e) { s.M = new Map(); for (const a of s.e) if (Array.isArray(a)) s.M.set(a[0], a); } r.Q.push(s); if (r.Q.length > 40) r.Q.shift();
+  }
+  const xy = a => [nu(a[0], -500, 5000) / 100, nu(a[1], -200, 2500) / 100];
+  /* bir adım oynat: vakti gelen paketler sırayla uygulanır, aradaki yer iki paket arasından alınır */
+  function play(r, h) {
+    if (r.off === undefined) return; const want = tick - r.off - (r.iv + 1 + r.jit); if (r.rt === undefined || Math.abs(want - r.rt) > 40) r.rt = want; else r.rt += 1 + clamp((want - r.rt - 1) * .05, -.35, .35);
+    while (r.Q.length && (r.Q[0].T <= r.rt || !r.cur)) { const s = r.Q.shift(), old = r.cur; r.cur = s; player(r, s.p); for (const e of s.late) try { event(r, e[1], e.slice(2)); } catch (x) { } if (old && old.T < s.T && s.T - old.T < 30) { const a = xy(old.p), b = xy(s.p), n = s.T - old.T; r.vx = (b[0] - a[0]) / n; r.vy = (b[1] - a[1]) / n; if (hyp(b[0] - a[0], b[1] - a[1]) > 3.5) r.vx = r.vy = 0; } else r.vx = r.vy = 0; if (r === h) { r.r = s.r; r.e = s.e; follow(r, s.ack); } }
+    if (!r.cur) return; const a = xy(r.cur.p), n = r.Q[0], k = r.rt - r.cur.T; let x = a[0], y = a[1]; if (n) { const b = xy(n.p); if (hyp(b[0] - x, b[1] - y) < 3.5 && n.p[14] === r.cur.p[14]) { const q = clamp(k / (n.T - r.cur.T), 0, 1); x = lerp(x, b[0], q); y = lerp(y, b[1], q); } } else { const q = clamp(k, 0, 4); x += r.vx * q; y += r.vy * q; }
+    if (hyp(x - r.x, y - r.y) > 3.5) { r.x = x; r.y = y; r.px = undefined; } else { r.x += (x - r.x) * .6; r.y += (y - r.y) * .6; }
   }
   function info(r, i) { const f = FORMS[i.f] ? i.f : 'uzun', l = Art.clean(i.l && typeof i.l === 'object' ? i.l : {}), k = f + JSON.stringify(l); r.name = txt(i.n, 14); r.lv = nu(i.lv, 1, 99, 1); if (k !== r.key) { r.key = k; r.form = f; r.look = l; r.mv0 = FORMS[f].mv || {}; r.dirty = true; r.tag = null; } r.w = WEAPONS[i.w] ? i.w : FORMS[f].w; r.hello = true; }
   const mvOf = (r, id, full) => { const m = MOVES[id] ? { ...MOVES[id], ...(r.mv0[id] || {}) } : null; return m && full && m.full ? { ...m, ...m.full } : m; };
   function player(r, a) {
-    if (a.length < 15) return; const x = nu(a[0], -500, 5000) / 100, y = nu(a[1], -200, 2500) / 100, dt = 3, jump = r.place !== nu(a[14], -1, 99, -1) || hyp(x - r.x, y - r.y) > 3.5; r.vx = jump ? 0 : clamp((x - r.nx) / dt, -.4, .4); r.vy = jump ? 0 : clamp((y - r.ny) / dt, -.4, .4); r.nx = x; r.ny = y; if (jump) { r.x = x; r.y = y; r.px = undefined; } r.age = 0;
+    if (a.length < 15) return; const [x, y] = xy(a); if (r.place !== nu(a[14], -1, 99, -1)) { r.x = x; r.y = y; r.px = undefined; }
     r.nz = nu(a[2], 0, 300); r.face = a[3] < 0 ? -1 : 1; const s = PST[a[4]] || 'idle', id = MOVES[a[5]] ? a[5] : '', st = nu(a[6], 0, 1e5), fl = nu(a[9], 0, 63) | 0, full = !!(fl & 1);
     if (s !== r.s || (s === 'move' && (id !== r.id || full !== r.full || st < r.st - 9)) || Math.abs(st - r.st) > 12) { if (s === 'dead' && r.s !== 'dead') { r.rv = 0; if (!r.first) say(r.x, r.y, 'düştü', '#ff9d88', 1); } r.s = s; r.st = st; r.id = id; r.full = full; r.mv = s === 'move' ? mvOf(r, id, full) : null; if (s === 'move' && !r.mv) r.s = 'idle'; r.f = r.mv ? r.mv.f : null; if (s === 'dodge') dust(r.x, r.y, 3); }
     r.hp = nu(a[7], 0, 9999); r.max = nu(a[8], 1, 9999, 100); r.moving = !!(fl & 2); r.inv = fl & 4 ? 8 : 0; r.power = fl & 8 ? 5 : 0; r.pw = !!(fl & 16); r.ammo = nu(a[10], 0, 8, 8); const g = nu(a[11], -700, 700) / 100; r.sd = [Math.cos(g), Math.sin(g)]; const q = a[12];
@@ -94,8 +108,9 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
   }
 
   /* olaylar: her göndericinin sıra numarası ilerledikçe bir kez işlenir */
-  function events(r, L) {
-    const first = r.lastEv < 0; let top = r.lastEv; for (const e of L) { if (!Array.isArray(e)) continue; const n = nu(e[0], 0, 1e9, 0); if (n <= r.lastEv) continue; top = Math.max(top, n); if (!first) try { event(r, e[1], e.slice(2)); } catch (x) { } } if (first && !L.length) top = 0; r.lastEv = top; if (CO.host) acks[r.peer] = top;
+  const GORSEL = { s: 1, z: 1, f: 1, p: 1 };
+  function events(r, L, late) {
+    const first = r.lastEv < 0; let top = r.lastEv; for (const e of L) { if (!Array.isArray(e)) continue; const n = nu(e[0], 0, 1e9, 0); if (n <= r.lastEv) continue; top = Math.max(top, n); if (!first) { if (GORSEL[e[1]]) late.push(e); else try { event(r, e[1], e.slice(2)); } catch (x) { } } } if (first && !L.length) top = 0; r.lastEv = top; if (CO.host) acks[r.peer] = top;
   }
   const byId = n => G.en.find(e => e.nid === n);
   function event(r, k, a) {
@@ -118,13 +133,13 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
   function held(e) { const r = e.hb; e.hbT = r.s === 'hold' && pl.has(r.peer) ? 0 : (e.hbT || 0) + 1; e.x = r.x + r.face * (e.r + .55); e.y = r.y; keepIn(e); if (e.hbT > 45) { e.hb = null; e.s = 'stun'; e.st = 20; } }
 
   /* ---------- düşmanlar kurucudan gelirken ---------- */
-  const pend = () => { const a = ackOf(), m = new Map(); for (const e of ev) if (e[0] > a && (e[1] === 'h' || e[1] === 'd')) m.set(e[2], (m.get(e[2]) || 0) + e[3]); return m; };
-  function applyFoes(L) {
-    const P = pend(), got = new Set(); for (const a of L) {
+  const pend = a => { const m = new Map(); for (const e of ev) if (e[0] > a && (e[1] === 'h' || e[1] === 'd')) m.set(e[2], (m.get(e[2]) || 0) + e[3]); return m; };
+  function applyFoes(L, ack) {
+    const P = pend(ack), got = new Set(); for (const a of L) {
       if (!Array.isArray(a) || a.length < 14) continue; const id = nu(a[0], 1, 1e9, 0), kind = KINDS[a[1]], s = ST[a[2]]; if (!id || !kind || !s) continue; got.add(id); let e = byId(id); const x = nu(a[3], -500, 5000) / 100, y = nu(a[4], -200, 2500) / 100, st = nu(a[8], -200, 1e4), hp = nu(a[6], 0, 1e6), fl = nu(a[11], 0, 255) | 0, o = a[10];
-      if (!e) { if (s === 'dead' || G.en.length > 60) continue; e = spawnFoe(kind, x, y, 0, { elit: !!(fl & 1) }); e.nid = id; e.st = s === 'spawn' ? st : 34; e.s = s === 'spawn' ? 'spawn' : 'walk'; e.nx = x; e.ny = y; e.nvx = e.nvy = 0; e.dm = nu(a[13], 1, 2000, 100) / 100; if (kind === 'reis' && KIT.k) extraKits(); }
+      if (!e) { if (s === 'dead' || G.en.length > 60) continue; e = spawnFoe(kind, x, y, 0, { elit: !!(fl & 1) }); e.nid = id; e.st = s === 'spawn' ? st : 34; e.s = s === 'spawn' ? 'spawn' : 'walk'; e.nx = x; e.ny = y; e.dm = nu(a[13], 1, 2000, 100) / 100; if (kind === 'reis' && KIT.k) extraKits(); }
       e.mx = nu(a[12], 1, 1e6, 1); e.miss = 0; e.tp = o === ord ? G.p : [...pl.values()].find(r => r.ord === o) || null; if (fl & 2 && !e.rage) { e.rage = true; if (e.s !== 'spawn') say(e.x, e.y, 'ÖFKELENDİ', '#ff7a5a', 1.3); } e.slow = fl & 4 ? Math.max(e.slow, 8) : Math.min(e.slow, 4); if (G.t > (e.hold || 0)) e.kStun = fl & 8 ? Math.max(e.kStun, 10) : 0; e.kImm = fl & 16 ? 10 : 0;
-      const far = hyp(x - e.x, y - e.y) > 4; e.nvx = far ? 0 : clamp((x - e.nx) / 3, -.45, .45); e.nvy = far ? 0 : clamp((y - e.ny) / 3, -.45, .45); e.nx = x; e.ny = y; e.nz = nu(a[5], 0, 400); e.age = 0; if (far) { e.x = x; e.y = y; } if (e.s === 'dead') continue;
+      const far = hyp(x - e.x, y - e.y) > 4; e.nz = nu(a[5], 0, 400); if (far) { e.x = x; e.y = y; e.px = undefined; } if (e.s === 'dead') continue;
       e.hp = Math.min(e.mx, hp - (P.get(id) || 0)); if (s === 'dead' || e.hp <= 0) { e.hp = 0; killFoe(e, sgn(x - G.p.x), 1); continue; } if (G.p.ge === e || G.t < (e.hold || 0)) continue;
       if (s === 'atk') { const aid = AIDS[kind][a[9]]; if (!aid) continue; if (e.s !== 'atk' || e.aid !== aid) { if (e.s === 'atk' && e.st > e.at.f[0] + e.at.f[1] && st < 4) { } attack(e, aid); e.st = Math.max(0, st); e.face = a[7] < 0 ? -1 : 1; } else if (Math.abs(st - e.st) > 14) e.st = st; if (st >= e.at.lock) e.face = a[7] < 0 ? -1 : 1; if (a.length > 15) { e.tg = [nu(a[14], 0, 3600) / 100, nu(a[15], 0, 1500) / 100]; for (const z of G.zones) if (z.k === 'golge' && z.e === e) { z.x = e.tg[0]; z.y = e.tg[1]; } } continue; }
       if (s === 'walk') { if (e.s === 'atk' && (e.at.leap || e.st < e.at.f[0] + e.at.f[1] + 24) && (e.lag = (e.lag || 0) + 1) < 14) continue; if (e.s !== 'walk') { e.at = null; e.s = 'walk'; e.st = 0; } e.lag = 0; if (kind !== 'reis' || !e.at) e.face = a[7] < 0 ? -1 : 1; continue; }
@@ -132,17 +147,21 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
     }
     for (const e of G.en) if (e.nid && !got.has(e.nid) && e.s !== 'dead' && ++e.miss > 6) { e.hp = 0; killFoe(e, 0, 1); }
   }
+  /* düşmanın gideceği yer: kurucunun iki paketi arası */
+  function track(e) {
+    if (e.nx === undefined) { e.nx = e.x; e.ny = e.y; } const h = hostP(), c = h && h.cur, a = c && c.M && c.M.get(e.nid); if (!a) return; let x = nu(a[3], -500, 5000) / 100, y = nu(a[4], -200, 2500) / 100; const n = h.Q[0], b = n && n.M && n.M.get(e.nid);
+    if (b) { const X = nu(b[3], -500, 5000) / 100, Y = nu(b[4], -200, 2500) / 100, q = clamp((h.rt - c.T) / (n.T - c.T), 0, 1); if (hyp(X - x, Y - y) < 4) { x = lerp(x, X, q); y = lerp(y, Y, q); } } e.nx = x; e.ny = y;
+  }
   function puppet(e) {
     if (e.flash > 0) e.flash--; if (e.hurtT > 0) e.hurtT--; if (e.s === 'dead') { e.st++; e.x += e.vx || 0; e.vx = (e.vx || 0) * .9; keepIn(e); return; } if (e.hs > 0) { e.hs--; return; }
-    if (e.kStun > 0) e.kStun--; if (e.kImm > 0) e.kImm--; if (e.knT > 0) e.knT--; if (e.slow > 0) e.slow--; if (G.p.ge === e) return; e.age = (e.age || 0) + 1; if (e.nx === undefined) { e.nx = e.x; e.ny = e.y; }
-    if (e.age < 14) { e.nx += e.nvx; e.ny += e.nvy; } if (e.kx || e.ky) { e.x += e.kx; e.y += e.ky; e.kx *= .75; e.ky *= .75; if (hyp(e.kx, e.ky) < .004) e.kx = e.ky = 0; } const ox = e.x, oy = e.y, k = G.t < (e.hold || 0) ? .08 : .24; e.x += (e.nx - e.x) * k; e.y += (e.ny - e.y) * k; keepIn(e); const v = hyp(e.x - ox, e.y - oy); e.moving = false;
+    if (e.kStun > 0) e.kStun--; if (e.kImm > 0) e.kImm--; if (e.knT > 0) e.knT--; if (e.slow > 0) e.slow--; if (G.p.ge === e) return; track(e); if (e.kx || e.ky) { e.x += e.kx; e.y += e.ky; e.kx *= .75; e.ky *= .75; if (hyp(e.kx, e.ky) < .004) e.kx = e.ky = 0; } const ox = e.x, oy = e.y, k = G.t < (e.hold || 0) ? .08 : .4; e.x += (e.nx - e.x) * k; e.y += (e.ny - e.y) * k; keepIn(e); const v = hyp(e.x - ox, e.y - oy); e.moving = false;
     switch (e.s) {
       case 'spawn': if (++e.st === 1) dust(e.x, e.y, 6); if (e.st >= 34) { e.s = 'walk'; e.st = 0; } break;
       case 'walk': e.moving = v > .012; e.walk += v * 2.6; e.z = 0; break;
       case 'stun': if (e.lift > 0) { e.lift--; e.z = Math.sin(e.lift / 30 * Math.PI) * 52; } else e.z = 0; if (--e.st <= 0) { e.s = 'walk'; e.st = 0; } break;
       case 'hop': e.st++; e.z = lerp(e.z || 0, e.nz || 0, .4); break;
       case 'thrown': e.z = 26; e.st--; if (e.st < -10) { e.s = 'stun'; e.st = 20; } break;
-      case 'atk': { const X = e.x, Y = e.y, L = e.at.leap; (e.at.ozel ? updBoss : updAtk)(e); if (L) { e.nx = e.x; e.ny = e.y; e.nvx = e.nvy = 0; } else { e.x = X; e.y = Y; e.z = 0; } break; }
+      case 'atk': { const X = e.x, Y = e.y, L = e.at.leap; (e.at.ozel ? updBoss : updAtk)(e); if (L) { e.nx = e.x; e.ny = e.y; } else { e.x = X; e.y = Y; e.z = 0; } break; }
     }
   }
   /* kurucu gittiğinde eldeki düşmanlar olduğu gibi devralınır */
@@ -150,14 +169,14 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
 
   /* ---------- akış ---------- */
   let going = false;
-  function follow(h) {
-    const r = h.r; if (!r || !h.fresh) return; h.fresh = false; const id = nu(r[0], 0, 1e9) | 0, d = nu(r[2], 0, 99) | 0, ph = r[5]; if (going || UI.fading) return;
+  function follow(h, ack) {
+    const r = h.r; if (!r) return; const id = nu(r[0], 0, 1e9) | 0, d = nu(r[2], 0, 99) | 0, ph = r[5]; if (going || UI.fading) return;
     if (id && d && (id !== runId || !RUN || G.mode !== 'oda' || d !== RUN.d)) {
       if (id === runId && RUN && RUN.over) return; if (G.mode !== 'oda' && G.mode !== 'koy') return; if (G.mode === 'oda' && RUN && id === runId && d < RUN.d) return; const same = id === runId && RUN && G.mode === 'oda', net = { w: nu(r[4], 14, 36, 28), doors: String(r[6]).split(',').filter(k => ROOMS[k]).slice(0, 3), type: ROOMS[r[3]] ? r[3] : 'kart' }, A = clamp(nu(r[1], 0, 9) | 0, 0, ADVENTURES.length - 1);
       going = true; sfx('door'); UI.close(); UI.fade(() => { going = false; UI.closeAll(); if (!same) { UI.prep(); newRun(A); runId = id; if (d > 1) late(d); } RUN.d = d - 1; const q = enterRoom(net.type, net); UI.cardRow(); return q; }); return;
     }
     if (!id) { if (G.mode === 'oda' && RUN && !RUN.over && !RUN.won && G.phase !== 'dead') { RUN.over = 1; setPhase('dead'); } return; } if (G.mode !== 'oda' || !RUN || RUN.over) return;
-    if (h.e) applyFoes(h.e.slice(0, 40)); if (ph === 'fight' && G.phase === 'intro') setPhase('fight'); if (ph === 'bitti' && (G.phase === 'fight' || G.phase === 'intro')) { for (const e of G.en) if (e.s !== 'dead') killFoe(e, 0, 1); clearRoom(); } if (ph === 'dead' && G.phase !== 'dead' && !RUN.won) setPhase('dead'); if (r[7] && G.doors.length && !G.doors[0].open && G.phase === 'bitti') openDoors(true);
+    if (h.e) applyFoes(h.e, ack); if (ph === 'fight' && G.phase === 'intro') setPhase('fight'); if (ph === 'bitti' && (G.phase === 'fight' || G.phase === 'intro')) { for (const e of G.en) if (e.s !== 'dead') killFoe(e, 0, 1); clearRoom(); } if (ph === 'dead' && G.phase !== 'dead' && !RUN.won) setPhase('dead'); if (r[7] && G.doors.length && !G.doors[0].open && G.phase === 'bitti') openDoors(true);
   }
   /* sonradan katılan, kaçırdığı odaların kartlarının yarısını rastgele alır */
   function late(d) { for (let i = 0; i < Math.min(4, d >> 1); i++) { const c = dealCards(0)[0]; if (c) RUN.cards[c.id] = (RUN.cards[c.id] || 0) + 1; } applyHero(G.p); G.p.hp = G.p.max; UI.toast('coop', 'Maceraya yetiştin', RUN.d ? '' : 'Kaçırdığın odalar için birkaç kart aldın'); }
@@ -176,12 +195,12 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
 
   /* her oyun adımı */
   function stepC() {
-    lastStep = now(); tick++; read(); if (!CO.on) return;
-    for (const r of pl.values()) { // öteki oyuncular: son bilinen yerlerine doğru yumuşak yürür
-      r.age++; r.st++; if (r.inv > 0) r.inv--; if (r.age < 12 && r.s !== 'dead') { r.nx += r.vx; r.ny += r.vy; } r.x += (r.nx - r.x) * .3; r.y += (r.ny - r.y) * .3; r.z = lerp(r.z, r.nz || 0, .45); if (r.moving) r.walk += .17; if (r.cast) r.cast.t++; if (r.sh) { r.sh.t++; r.sh.x += (r.sh.nx - r.sh.x) * .35; r.sh.y += (r.sh.ny - r.sh.y) * .35; if (r.sh.t % 2 === 0) fx({ k: 'mote', x: r.sh.x, y: r.sh.y, z: 56, life: 10, col: '#9fe5dc' }); }
+    lastStep = now(); tick++; read(); if (!CO.on) return; const H = CO.host ? null : hostP(); for (const r of [...pl.values()]) play(r, H); if (!CO.on) return;
+    for (const r of pl.values()) { // öteki oyuncuların canlandırması
+      r.st++; if (r.inv > 0) r.inv--; r.z = lerp(r.z, r.nz || 0, .45); if (r.moving) r.walk += .17; if (r.cast) r.cast.t++; if (r.sh) { r.sh.t++; r.sh.x += (r.sh.nx - r.sh.x) * .35; r.sh.y += (r.sh.ny - r.sh.y) * .35; if (r.sh.t % 2 === 0) fx({ k: 'mote', x: r.sh.x, y: r.sh.y, z: 56, life: 10, col: '#9fe5dc' }); }
       if (r.s === 'dodge' && r.kk && r.st % 4 === 1 && mates.includes(r)) fx({ k: 'ghost', x: r.x, y: r.y, life: 12, col: '#9fd8f0', snap: { ...snapPose(r), kk: r.kk, noShield: r.noShield } }); if (r.mv && r.st > r.f[0] + r.f[1] + r.f[2] + 8) { r.s = 'idle'; r.mv = null; }
     }
-    flow(); if (mv.size && tick % 3 === 0) { for (const [e, x] of mv) if (alive(e)) add(['m', e.nid, r2(x)]); mv.clear(); } if (tick % (G.mode === 'oda' ? 3 : 5) === 0) push(); if (tick % 20 === 0) { hudMates(); if (tick % 120 === 0) adv(); }
+    flow(); if (mv.size && tick % 3 === 0) { for (const [e, x] of mv) if (alive(e)) add(['m', e.nid, r2(x)]); mv.clear(); } if (tick % (G.mode === 'oda' ? 3 : 4) === 0) push(); if (tick % 20 === 0) { hudMates(); if (tick % 120 === 0) adv(); }
   }
   const mv = new Map();
 
