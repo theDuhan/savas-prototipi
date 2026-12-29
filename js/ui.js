@@ -110,7 +110,7 @@
     if (ph === 'win') { Snd.play('win'); setTimeout(showEnd, 700); }
   };
   function showEnd() {
-    const s = G.stats, E = $('end'); if (G.phase !== 'win') return; $('eLoop').hidden = true; $('eWave').hidden = false; $('eMat').innerHTML = ''; E.querySelector('h2').textContent = 'Üç dalga bitti'; E.querySelector('p').textContent = `${WEAPONS[G.p.w].n} ile bitirdin.`;
+    const s = G.stats, E = $('end'); if (G.phase !== 'win') return; $('eKim').hidden = $('eLoop').hidden = true; $('eWave').hidden = false; $('eMat').innerHTML = ''; E.querySelector('h2').textContent = 'Üç dalga bitti'; E.querySelector('p').textContent = `${WEAPONS[G.p.w].n} ile bitirdin.`;
     E.querySelector('dl').innerHTML = [['Süre', (s.t / 60).toFixed(1).replace('.', ',') + ' sn'], ['Verdiğin hasar', s.dealt], ['Aldığın hasar', Math.round(s.taken)], ['Güçlü vuruş', s.power], ['Son anda dodge ve karşılama', s.perfect]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); E.hidden = false;
   }
   const ready = () => { clearTimeout(rebuildT); buildKits(); extraKits(); bakeStart(); if (!SP.full) warm(); }; // takımlar savaşa girmeden hazır olsun, ortasında değil

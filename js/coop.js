@@ -6,10 +6,11 @@
    Kurucu çıkarsa en eski oyuncu devralır.
    Ötekiler ve düşmanlar, gönderenin kendi saatine göre biraz geriden (yaklaşık 0,1 sn) oynatılır: paketler düzensiz gelse de yol iki bilinen nokta arasında akar, tahmin edilip düzeltilmez. */
 Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
-  const VER = 2, MAX = 4, KINDS = ['raider', 'guard', 'archer', 'reis'], ST = ['spawn', 'walk', 'atk', 'stun', 'held', 'hop', 'thrown', 'dead'], PST = ['idle', 'dodge', 'move', 'charge', 'aim', 'cast', 'guard', 'hold', 'hurt', 'dead'], SHK = ['bolt', 'spark', 'dalga'], ZNK = ['ates', 'rain', 'meteor', 'hole', 'trap', 'fitil'], FXK = ['beam', 'bolt', 'blast'];
+  const VER = 3, MAX = 4, KINDS = ['raider', 'guard', 'archer', 'reis'], ST = ['spawn', 'walk', 'atk', 'stun', 'held', 'hop', 'thrown', 'dead'], PST = ['idle', 'dodge', 'move', 'charge', 'aim', 'cast', 'guard', 'hold', 'hurt', 'dead'], SHK = ['bolt', 'spark', 'dalga'], ZNK = ['ates', 'rain', 'meteor', 'hole', 'trap', 'fitil'], FXK = ['beam', 'bolt', 'blast'];
   const COLS = ['#ffd27a', '#8fe3cf', '#c9a2f5', '#ff9d88'], AIDS = Object.fromEntries(KINDS.map(k => [k, Object.keys(FOES[k].atk)]));
   const nu = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d, arr = v => Array.isArray(v) ? v : [], hex = c => /^#[0-9a-f]{3,6}$/i.test(c) ? c : '#ffffff', txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>&"]/g, '').trim().slice(0, n);
   let lobby = null, room = null, solo = false, code = '', ord = -1, seq = 0, ev = [], acks = {}, tick = 0, qn = 0, nid = 1, runId = 0, gate = 0, gateD = -1, state = 'kapali', tried = false, okD = 0, lastAd = '', since = 0, wk = null, lastStep = 0;
+  const SK = new Map(); let bitti = 0; // SK: bu maceradaki vuruş tablosu, bitti: sonu görülen macera (kurucu hâlâ sonuç ekranındayken oraya geri çekilme)
   const pl = new Map(); // peer -> öteki oyuncu
   let nick = ''; try { nick = txt(localStorage.getItem('savas-prototipi-ad'), 14); } catch (e) { }
   const now = () => performance.now(), r2 = v => Math.round(v * 100);
@@ -41,7 +42,7 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
   }
   function quit() { try { if (room && !solo) room.leave(); else if (room) room.presence({ k: null, v: null, o: null, q: null, i: null, p: null, h: null, a: null, e: null, r: null }); } catch (e) { } room = null; code = ''; }
   function leave(why) {
-    if (!CO.on) return; const inRun = G.mode === 'oda' && RUN, wasGuest = !CO.host; quit(); CO.on = CO.host = CO.gs = false; pl.clear(); mates = []; keepAlive(false); if (lobby) { try { lobby.presence({ oda: null }); } catch (e) { } lastAd = ''; }
+    if (!CO.on) return; const inRun = G.mode === 'oda' && RUN, wasGuest = !CO.host; quit(); CO.on = CO.host = CO.gs = false; pl.clear(); SK.clear(); mates = []; keepAlive(false); if (lobby) { try { lobby.presence({ oda: null }); } catch (e) { } lastAd = ''; }
     if (why) UI.toast('coop', why, inRun ? 'Kaldığın yerden tek başına sürüyor' : 'Tek başınasın'); if (inRun && wasGuest) adopt(); if (inRun && G.phase === 'bitti' && okD === RUN.d) openDoors(true); if (inRun && G.p.s === 'dead' && G.phase !== 'dead') setPhase('dead'); hudMates(); CO.ui();
   }
   function adv() { if (!lobby || !CO.on || !CO.host) return; if (lobby.p2p) return void lobby.kapi(); const d = { v: VER, k: code, n: nick || 'Bir oyuncu', c: pl.size + 1, s: G.mode === 'oda' && RUN ? RUN.d : 0 }, j = JSON.stringify(d); if (j !== lastAd) { lastAd = j; Promise.resolve(lobby.presence({ oda: d })).catch(() => { }); } }
@@ -56,7 +57,7 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
   function add(e) { ev.push([++seq, ...e]); if (ev.length > 90) ev.splice(0, ev.length - 90); ev[ev.length - 1].t = now(); }
   const place = () => G.mode === 'koy' ? 0 : G.mode === 'oda' && RUN ? RUN.d : -1;
   function rowP() {
-    const p = G.p, s = G.shield, c = p.cast; return [r2(p.x), r2(p.y), Math.round(p.z), p.face, PST.indexOf(p.s), p.s === 'move' || p.s === 'cast' ? p.id || (c ? c.id : '') : '', p.st, Math.ceil(p.hp), p.max, (p.full ? 1 : 0) | (p.moving ? 2 : 0) | (p.inv > 0 ? 4 : 0) | (p.power > 0 ? 8 : 0) | (p.pw ? 16 : 0), p.ammo, p.s === 'aim' ? r2(Math.atan2(...dirOf(p).reverse())) : p.sd ? r2(Math.atan2(p.sd[1], p.sd[0])) : p.face < 0 ? 314 : 0, s ? [r2(s.x), r2(s.y), Math.round(s.z || 0)] : 0, c ? c.t : 0, place(), okD, runId];
+    const p = G.p, s = G.shield, c = p.cast; return [r2(p.x), r2(p.y), Math.round(p.z), p.face, PST.indexOf(p.s), p.s === 'move' || p.s === 'cast' ? p.id || (c ? c.id : '') : '', p.st, Math.ceil(p.hp), p.max, (p.full ? 1 : 0) | (p.moving ? 2 : 0) | (p.inv > 0 ? 4 : 0) | (p.power > 0 ? 8 : 0) | (p.pw ? 16 : 0), p.ammo, p.sd ? r2(Math.atan2(p.sd[1], p.sd[0])) : p.face < 0 ? 314 : 0, s ? [r2(s.x), r2(s.y), Math.round(s.z || 0)] : 0, c ? c.t : 0, place(), okD, runId, [Math.round(G.stats.dealt), G.stats.kill, Math.round(G.stats.top), G.stats.kaldir]];
   }
   function rowE(e) {
     const o = e.tp && e.tp !== G.p ? e.tp.ord : ord, r = [e.nid, KINDS.indexOf(e.kind), ST.indexOf(e.s), r2(e.x), r2(e.y), Math.round(e.z || 0), Math.max(0, Math.ceil(e.hp)), e.face, Math.round(e.st), e.at ? AIDS[e.kind].indexOf(e.aid) : -1, o, (e.elit ? 1 : 0) | (e.rage ? 2 : 0) | (e.slow > 0 ? 4 : 0) | (e.kStun > 0 ? 8 : 0) | (e.kImm > 0 ? 16 : 0) | (e.moving ? 32 : 0), e.mx, r2(e.dm)]; if (e.tg && e.at && e.at.leap) r.push(r2(e.tg[0]), r2(e.tg[1])); return r;
@@ -104,7 +105,7 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
     r.nz = nu(a[2], 0, 300); r.face = a[3] < 0 ? -1 : 1; const s = PST[a[4]] || 'idle', id = MOVES[a[5]] ? a[5] : '', st = nu(a[6], 0, 1e5), fl = nu(a[9], 0, 63) | 0, full = !!(fl & 1);
     if (s !== r.s || (s === 'move' && (id !== r.id || full !== r.full || st < r.st - 9)) || Math.abs(st - r.st) > 12) { if (s === 'dead' && r.s !== 'dead') { r.rv = 0; if (!r.first) say(r.x, r.y, 'düştü', '#ff9d88', 1); } r.s = s; r.st = st; r.id = id; r.full = full; r.mv = s === 'move' ? mvOf(r, id, full) : null; if (s === 'move' && !r.mv) r.s = 'idle'; r.f = r.mv ? r.mv.f : null; if (s === 'dodge') dust(r.x, r.y, 3); }
     r.hp = nu(a[7], 0, 9999); r.max = nu(a[8], 1, 9999, 100); r.moving = !!(fl & 2); r.inv = fl & 4 ? 8 : 0; r.power = fl & 8 ? 5 : 0; r.pw = !!(fl & 16); r.ammo = nu(a[10], 0, 8, 8); const g = nu(a[11], -700, 700) / 100; r.sd = [Math.cos(g), Math.sin(g)]; const q = a[12];
-    if (Array.isArray(q)) { const X = nu(q[0], -500, 5000) / 100, Y = nu(q[1], -200, 2500) / 100; if (!r.sh) r.sh = { x: X, y: Y, z: 0, t: 0 }; r.sh.nx = X; r.sh.ny = Y; r.sh.z = nu(q[2], 0, 200); } else r.sh = null; r.noShield = !!r.sh; r.cast = s === 'cast' ? { id, t: nu(a[13], 0, 200) } : null; r.place = nu(a[14], -1, 99, -1) | 0; r.ok = nu(a[15], 0, 99) | 0; r.run = nu(a[16], 0, 1e9) | 0;
+    if (Array.isArray(q)) { const X = nu(q[0], -500, 5000) / 100, Y = nu(q[1], -200, 2500) / 100; if (!r.sh) r.sh = { x: X, y: Y, z: 0, t: 0 }; r.sh.nx = X; r.sh.ny = Y; r.sh.z = nu(q[2], 0, 200); } else r.sh = null; r.noShield = !!r.sh; r.cast = s === 'cast' ? { id, t: nu(a[13], 0, 200) } : null; r.place = nu(a[14], -1, 99, -1) | 0; r.ok = nu(a[15], 0, 99) | 0; r.run = nu(a[16], 0, 1e9) | 0; const k = a[17]; if (Array.isArray(k) && r.place > 0 && r.run === runId) SK.set(r.peer, { name: r.name || 'Oyuncu', ord: r.ord, d: nu(k[0], 0, 1e7) | 0, k: nu(k[1], 0, 1e5) | 0, top: nu(k[2], 0, 1e5) | 0, res: nu(k[3], 0, 999) | 0 });
   }
 
   /* olaylar: her göndericinin sıra numarası ilerledikçe bir kez işlenir */
@@ -153,6 +154,7 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
     if (b) { const X = nu(b[3], -500, 5000) / 100, Y = nu(b[4], -200, 2500) / 100, q = clamp((h.rt - c.T) / (n.T - c.T), 0, 1); if (hyp(X - x, Y - y) < 4) { x = lerp(x, X, q); y = lerp(y, Y, q); } } e.nx = x; e.ny = y;
   }
   function puppet(e) {
+    if (e.kan && alive(e) && ++e.kan.t % 28 === 0) { G.stats.dealt += Math.max(1, Math.round(e.kan.d)); if (--e.kan.n <= 0) e.kan = null; } // kanaman kurucuda işler, payın burada sayılır
     if (e.flash > 0) e.flash--; if (e.hurtT > 0) e.hurtT--; if (e.s === 'dead') { e.st++; e.x += e.vx || 0; e.vx = (e.vx || 0) * .9; keepIn(e); return; } if (e.hs > 0) { e.hs--; return; }
     if (e.kStun > 0) e.kStun--; if (e.kImm > 0) e.kImm--; if (e.knT > 0) e.knT--; if (e.slow > 0) e.slow--; if (G.p.ge === e) return; track(e); if (e.kx || e.ky) { e.x += e.kx; e.y += e.ky; e.kx *= .75; e.ky *= .75; if (hyp(e.kx, e.ky) < .004) e.kx = e.ky = 0; } const ox = e.x, oy = e.y, k = G.t < (e.hold || 0) ? .08 : .4; e.x += (e.nx - e.x) * k; e.y += (e.ny - e.y) * k; keepIn(e); const v = hyp(e.x - ox, e.y - oy); e.moving = false;
     switch (e.s) {
@@ -171,9 +173,10 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
   let going = false;
   function follow(h, ack) {
     const r = h.r; if (!r) return; const id = nu(r[0], 0, 1e9) | 0, d = nu(r[2], 0, 99) | 0, ph = r[5]; if (going || UI.fading) return;
+    if (RUN && RUN.over) bitti = runId; if (id && (id === bitti || G.mode === 'koy' && (ph === 'dead' || r[8]))) return;
     if (id && d && (id !== runId || !RUN || G.mode !== 'oda' || d !== RUN.d)) {
       if (id === runId && RUN && RUN.over) return; if (G.mode !== 'oda' && G.mode !== 'koy') return; if (G.mode === 'oda' && RUN && id === runId && d < RUN.d) return; const same = id === runId && RUN && G.mode === 'oda', net = { w: nu(r[4], 14, 36, 28), doors: String(r[6]).split(',').filter(k => ROOMS[k]).slice(0, 3), type: ROOMS[r[3]] ? r[3] : 'kart' }, A = clamp(nu(r[1], 0, 9) | 0, 0, ADVENTURES.length - 1);
-      going = true; sfx('door'); UI.close(); UI.fade(() => { going = false; UI.closeAll(); if (!same) { UI.prep(); newRun(A); runId = id; if (d > 1) late(d); } RUN.d = d - 1; const q = enterRoom(net.type, net); UI.cardRow(); return q; }); return;
+      going = true; sfx('door'); UI.close(); UI.fade(() => { going = false; UI.closeAll(); if (!same) { UI.prep(); newRun(A); runId = id; SK.clear(); if (d > 1) late(d); } RUN.d = d - 1; const q = enterRoom(net.type, net); UI.cardRow(); return q; }); return;
     }
     if (!id) { if (G.mode === 'oda' && RUN && !RUN.over && !RUN.won && G.phase !== 'dead') { RUN.over = 1; setPhase('dead'); } return; } if (G.mode !== 'oda' || !RUN || RUN.over) return;
     if (h.e) applyFoes(h.e, ack); if (ph === 'fight' && G.phase === 'intro') setPhase('fight'); if (ph === 'bitti' && (G.phase === 'fight' || G.phase === 'intro')) { for (const e of G.en) if (e.s !== 'dead') killFoe(e, 0, 1); clearRoom(); } if (ph === 'dead' && G.phase !== 'dead' && !RUN.won) setPhase('dead'); if (r[7] && G.doors.length && !G.doors[0].open && G.phase === 'bitti') openDoors(true);
@@ -184,7 +187,7 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
   function revive(r) { const p = G.p; if (p.s !== 'dead' || G.phase === 'dead') return; p.hp = Math.round(p.max * (r ? .35 : .25)); setState(p, 'idle'); p.inv = 100; p.z = 0; ring(p.x, p.y, 1.8, '#8fe3cf', 28, 10); sparks(p.x, p.y, 50, 18, '#8fe3cf', 1.3); say(p.x, p.y, 'ayağa kalktın', '#8fe3cf', 1.1); sfx('level'); }
   function flow() {
     const p = G.p; if (G.mode !== 'oda' || !RUN) return;
-    if (p.s !== 'dead') for (const r of mates) { if (r.s === 'dead' && r.st > 20 && hyp(r.x - p.x, r.y - p.y) < 1.5 && (p.s === 'idle' || p.s === 'guard')) { r.rv++; if (r.rv % 30 === 1) sfx('hum'); if (r.rv >= 110) { r.rv = -60; add(['r', r.peer]); say(r.x, r.y, 'kaldırdın', '#8fe3cf', 1); sfx('level'); } } else if (r.rv > 0) r.rv -= 2; else if (r.rv < 0) r.rv++; }
+    if (p.s !== 'dead') for (const r of mates) { if (r.s === 'dead' && r.st > 20 && hyp(r.x - p.x, r.y - p.y) < 1.5 && (p.s === 'idle' || p.s === 'guard')) { r.rv++; if (r.rv % 30 === 1) sfx('hum'); if (r.rv >= 110) { r.rv = -60; G.stats.kaldir++; add(['r', r.peer]); say(r.x, r.y, 'kaldırdın', '#8fe3cf', 1); sfx('level'); } } else if (r.rv > 0) r.rv -= 2; else if (r.rv < 0) r.rv++; }
     if (G.phase === 'bitti' && p.s === 'dead' && G.phT > 30) revive(null);
     if (!CO.host) return; const all = [p, ...mates]; if (G.phase === 'fight' || G.phase === 'intro') { if (p.s === 'dead' && p.st > 40 && all.every(q => q.s === 'dead')) setPhase('dead'); return; }
     if (G.phase !== 'bitti' || RUN.won || RUN.going) return; const T = [...pl.values()].filter(r => r.place > 0 && r.run === runId);
@@ -222,6 +225,7 @@ Object.defineProperties(CO, Object.getOwnPropertyDescriptors((() => {
   return {
     connect, create, join, leave, open, down, held, puppet, step: stepC, hit, shot, zone: zoneC, fx: fxC, ev: a => { if (CO.gs) add(a); else if (a[0] === 'p') add(a); }, move(e, x) { mv.set(e, (mv.get(e) || 0) + x); }, color, at, adv, hudMates,
     pl, get link() { return link(); }, get url() { return location.origin + location.pathname + '?oda=' + code; }, get ag() { return lobby; }, get state() { return state; }, get code() { return code; }, get nick() { return nick; }, set nick(v) { nick = txt(v, 14); try { localStorage.setItem('savas-prototipi-ad', nick); } catch (e) { } qn = Math.floor(qn / 20) * 20 + 19; },
-    get ord() { return ord; }, okay() { okD = RUN.d; }, get waiting() { return okD === RUN?.d; }, begin() { runId = 1 + Math.floor(Math.random() * 1e8); okD = 0; }, room0() { okD = 0; gate = 0; ev = ev.filter(e => e[1] !== 'z' && e[1] !== 's'); }, refresh() { qn = Math.floor(qn / 20) * 20 + 19; }
+    get ord() { return ord; }, okay() { okD = RUN.d; }, get waiting() { return okD === RUN?.d; }, begin() { runId = 1 + Math.floor(Math.random() * 1e8); okD = 0; SK.clear(); },
+    board: () => [{ me: 1, name: nick || 'Sen', ord: Math.max(0, ord), d: Math.round(G.stats.dealt), k: G.stats.kill, top: Math.round(G.stats.top), res: G.stats.kaldir }, ...SK.values()].sort((a, b) => b.d - a.d), room0() { okD = 0; gate = 0; ev = ev.filter(e => e[1] !== 'z' && e[1] !== 's'); }, refresh() { qn = Math.floor(qn / 20) * 20 + 19; }
   };
 })()));

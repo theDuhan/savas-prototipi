@@ -89,13 +89,13 @@ function fit() {
 /* ---------- duruşlar ---------- */
 const B = { hx: 18, hy: 10, wa: 0, lean: 3, cr: 2, st: 11, ox: -10, oy: 16, kn: 0 };
 const IDLE = {
-  sword: { hx: 19, hy: 13, wa: -56, lean: 3, cr: 3, st: 12 }, rapier: { hx: 29, hy: 3, wa: -9, lean: 3, cr: 7, st: 18, ox: -22, oy: -14 },
+  sword: { hx: 19, hy: 13, wa: -56, lean: 3, cr: 3, st: 12 }, rapier: { hx: 29, hy: 3, wa: -9, lean: 3, cr: 7, st: 18, ox: -17, oy: 17 },
   wand: { hx: 21, hy: 9, wa: -72, lean: 2, cr: 1, st: 9, ox: 12, oy: 15 }, shield: { hx: 21, hy: 5, lean: 5, cr: 4, st: 13, ox: -13, oy: 13 },
   bow: { hx: 20, hy: 9, wa: -5, lean: 3, cr: 3, st: 12, ox: 8, oy: 13 }, fist: { hx: 22, hy: 1, lean: 7, cr: 5, st: 13, ox: 12, oy: 6 },
   raider: { hx: 17, hy: 13, wa: -38, lean: 13, cr: 9, st: 14, ox: -16, oy: 10 }, guard: { hx: 17, hy: 14, wa: -66, lean: 5, cr: 2, st: 15, ox: 8, oy: 20 },
   archer: { hx: 24, hy: 0, wa: 0, lean: 2, cr: 3, st: 11, ox: 6, oy: 5 }, reis: { hx: 20, hy: 14, wa: -58, lean: 8, cr: 4, st: 18 }
 };
-const TH1 = [{ hx: 4, hy: -2, wa: -4, lean: -3, cr: 8, st: 16 }, { hx: 42, hy: -5, wa: 0, lean: 14, cr: 11, st: 30 }, ['t', 138, -5]];
+const TH1 = [{ hx: 4, hy: -2, wa: -4, lean: -3, cr: 8, st: 16 }, { hx: 42, hy: -5, wa: 0, lean: 14, cr: 11, st: 30, ox: -48, oy: 8 }, ['t', 138, -5]];
 const ANIM = {
   ls1: [{ hx: -18, hy: -14, wa: -158, lean: -7, st: 10 }, { hx: 30, hy: 10, wa: 42, lean: 15, st: 23 }, ['v', -140, 45, 112]],
   ls2: [{ hx: 4, hy: 24, wa: 118, lean: 10, st: 20 }, { hx: 28, hy: -18, wa: -58, lean: 5, st: 18 }, ['v', 95, -70, 112]],
@@ -110,12 +110,12 @@ const ANIM = {
   lsY: [{ hx: -8, hy: 6, wa: -4, lean: -8, cr: 8, st: 18, ox: 26, oy: 5 }, { hx: 28, hy: 2, wa: 0, lean: 22, cr: 9, st: 35, ox: 58, oy: 2 }, ['t', 138, 2]],
   lsG: [{ hx: -14, hy: 8, wa: -140, lean: -6, ox: 4, oy: 0 }, { hx: -20, hy: 6, wa: -150, lean: 16, st: 26, ox: 42, oy: -6 }, null],
   ra1: TH1, ra2: [TH1[0], { ...TH1[1], hy: -14, wa: -6 }, ['t', 138, -14]], ra3: [TH1[0], { ...TH1[1], hy: 5, wa: 5 }, ['t', 138, 6]], ra4: [{ ...TH1[0], hx: -8, lean: -8 }, { ...TH1[1], lean: 21, st: 38, cr: 14 }, ['t', 152, -4]],
-  raH: [{ hx: -8, hy: -3, wa: -2, lean: -6, cr: 14, st: 28 }, { hx: 44, hy: -4, wa: 0, lean: 26, cr: 17, st: 44, ox: -36, oy: -8 }, ['t', 150, -4]],
-  raP: [{ hx: -8, hy: -3, wa: -2, lean: -6, cr: 14, st: 28 }, { hx: 44, hy: -4, wa: 0, lean: 28, cr: 18, st: 46, ox: -38, oy: -10 }, ['t', 170, -4]],
-  raD: [{ hx: 2, hy: -4, wa: 6, lean: 6, cr: 10 }, { hx: 43, hy: 0, wa: 0, lean: 20, cr: 14, st: 36, ox: -30, oy: -10 }, ['t', 144, 0]],
-  raT: [{ hx: -4, hy: -6, wa: -14, lean: -6, cr: 10 }, { hx: 43, hy: -4, wa: 0, lean: 17, cr: 12, st: 34, ox: -30, oy: -12 }, ['t', 146, -4]],
+  raH: [{ hx: -8, hy: -3, wa: -2, lean: -6, cr: 14, st: 28 }, { hx: 44, hy: -4, wa: 0, lean: 26, cr: 17, st: 44, ox: -50, oy: 8 }, ['t', 150, -4]],
+  raP: [{ hx: -8, hy: -3, wa: -2, lean: -6, cr: 14, st: 28 }, { hx: 44, hy: -4, wa: 0, lean: 28, cr: 18, st: 46, ox: -51, oy: 7 }, ['t', 170, -4]],
+  raD: [{ hx: 2, hy: -4, wa: 6, lean: 6, cr: 10 }, { hx: 43, hy: 0, wa: 0, lean: 20, cr: 14, st: 36, ox: -48, oy: 8 }, ['t', 144, 0]],
+  raT: [{ hx: -4, hy: -6, wa: -14, lean: -6, cr: 10 }, { hx: 43, hy: -4, wa: 0, lean: 17, cr: 12, st: 34, ox: -48, oy: 7 }, ['t', 146, -4]],
   raB: [{ hx: -10, hy: -14, wa: -140, lean: -2 }, { hx: 34, hy: -2, wa: 20, lean: -8, cr: 5, st: 20 }, ['v', -110, 50, 116]],
-  raR: [{ hx: 20, hy: -10, wa: -80, lean: -5, cr: 6 }, { hx: 18, hy: -14, wa: -84, lean: -7, cr: 7, st: 20, ox: -20, oy: -20 }, null],
+  raR: [{ hx: 20, hy: -10, wa: -80, lean: -5, cr: 6 }, { hx: 18, hy: -14, wa: -84, lean: -7, cr: 7, st: 20, ox: -30, oy: 14 }, null],
   raR2: [{ hx: 6, hy: -4, wa: -170, lean: 10 }, { hx: 42, hy: -8, wa: -176, lean: 26, st: 40, cr: 12 }, ['p', 58, -8]],
   wa1: [{ hx: 4, hy: -14, wa: -118, lean: -5 }, { hx: 36, hy: -9, wa: -18, lean: 9, st: 18 }, null], wa2: [{ hx: 10, hy: 18, wa: 30, lean: 0 }, { hx: 36, hy: -12, wa: -30, lean: 7, st: 18 }, null], wa3: [{ hx: -6, hy: -22, wa: -140, lean: -9 }, { hx: 38, hy: -6, wa: -8, lean: 13, st: 23 }, null],
   waP: [{ hx: 0, hy: 4, wa: -88, lean: -6 }, { hx: 36, hy: 0, wa: -86, lean: 16, st: 25, ox: 34, oy: 14 }, ['p', 62, 0]],
@@ -135,13 +135,13 @@ Object.assign(ANIM, {
   lsU: [{ hx: 8, hy: 30, wa: 112, lean: 18, cr: 15, st: 27 }, { hx: 24, hy: -34, wa: -72, lean: -7, st: 17 }, ['v', 112, -98, 126]],
   lsK: [{ hx: -4, hy: -4, wa: -150, lean: 2, st: 20 }, { hx: 39, hy: -10, wa: -172, lean: 20, st: 28, ox: 26, oy: -8 }, ['p', 52, -12]],
   lsB: [{ hx: -30, hy: 4, wa: -236, lean: -20, cr: 11, st: 21 }, { hx: 36, hy: 11, wa: 22, lean: 25, cr: 13, st: 37 }, ['h', -178, 96, 158]],
-  raG: [{ hx: 0, hy: 2, wa: 4, lean: 4, cr: 14 }, { hx: 43, hy: 2, wa: 0, lean: 24, cr: 18, st: 42, ox: -34, oy: -8 }, ['t', 146, 2]],
-  raF: [{ hx: 6, hy: -4, wa: -2, lean: 6, cr: 9, st: 22 }, { hx: 44, hy: -4, wa: 0, lean: 17, cr: 12, st: 32, ox: -28, oy: -12 }, ['t', 150, -4]],
+  raG: [{ hx: 0, hy: 2, wa: 4, lean: 4, cr: 14 }, { hx: 43, hy: 2, wa: 0, lean: 24, cr: 18, st: 42, ox: -50, oy: 8 }, ['t', 146, 2]],
+  raF: [{ hx: 6, hy: -4, wa: -2, lean: 6, cr: 9, st: 22 }, { hx: 44, hy: -4, wa: 0, lean: 17, cr: 12, st: 32, ox: -48, oy: 7 }, ['t', 150, -4]],
   raS: [{ hx: 4, hy: -32, wa: -58, lean: -12 }, { hx: 30, hy: 27, wa: 56, lean: 25, cr: 17, st: 27 }, null],
   raC: [{ hx: -16, hy: 0, wa: -170, lean: -6 }, { hx: 43, hy: 0, wa: 0, lean: 7, cr: 8, st: 22 }, null],
   wS4: [{ hx: 6, hy: -30, wa: -100 }, { hx: 38, hy: -12, wa: -12, lean: 12, st: 23 }, null], wS5: [{ hx: 12, hy: -34, wa: -90 }, { hx: 38, hy: -20, wa: -30, lean: 8, st: 21 }, null], wS6: [{ hx: 16, hy: -8, wa: -90 }, { hx: 20, hy: 25, wa: 62, lean: 20, cr: 14, st: 20 }, null],
   shG: [{ hx: 4, hy: -37, lean: -11, cr: 2 }, { hx: 27, hy: 28, lean: 27, cr: 18, st: 25 }, null], shU: [{ hx: 9, hy: 27, lean: 17, cr: 16, st: 25 }, { hx: 28, hy: -36, lean: -8, st: 16 }, ['v', 84, -86, 74]],
-  shO: [{ hx: -28, hy: 0, lean: -15, st: 18 }, { hx: 36, hy: -22, lean: 5, ox: -24, oy: -20, st: 20 }, null], sfH: [{ hx: 16, hy: 4, lean: 8, cr: 12 }, { hx: 10, hy: -6, lean: -9, kn: 1, cr: -7, ox: -20, oy: 4 }, ['p', 58, 4]],
+  shO: [{ hx: -28, hy: 0, lean: -15, st: 18 }, { hx: 36, hy: -22, lean: 5, ox: -46, oy: 10, st: 20 }, null], sfH: [{ hx: 16, hy: 4, lean: 8, cr: 12 }, { hx: 10, hy: -6, lean: -9, kn: 1, cr: -7, ox: -20, oy: 4 }, ['p', 58, 4]],
   arE: [{ hx: 27, hy: 6, wa: 16, lean: 8, cr: 7, ox: 40, oy: 13 }, { hx: 14, hy: 0, wa: 6, lean: -5, cr: 5, st: 20, ox: 28, oy: 4 }, null], arY: [{ hx: 22, hy: -12, wa: -52, lean: -7, ox: 32, oy: -20, st: 18 }, { hx: 14, hy: -8, wa: -64, lean: -13, st: 20, ox: 22, oy: -16 }, null],
   arR: [{ hx: 15, hy: 15, wa: 48, lean: 10, cr: 5, ox: 20, oy: 30 }, { hx: 18, hy: 10, wa: 30, lean: 6, cr: 4, ox: 32, oy: 16 }, null]
 });
@@ -150,7 +150,7 @@ const FANIM = {
   cut: [{ hx: -18, hy: -22, wa: -168, lean: -12, cr: 5 }, { hx: 34, hy: 9, wa: 36, lean: 25, st: 28 }, ['v', -140, 40, 88]], cut2: [{ hx: 28, hy: 18, wa: 74, lean: 18 }, { hx: 30, hy: -18, wa: -66, lean: 9, st: 24 }, ['v', 70, -80, 88]],
   axe: [{ hx: -8, hy: -40, wa: -158, lean: -15, cr: 4, ox: -12, oy: -26 }, { hx: 37, hy: 20, wa: 36, lean: 30, cr: 15, st: 31, ox: 25, oy: 21 }, ['v', -140, 48, 132]],
   rush: [{ hx: 2, hy: 6, wa: -118, lean: -10, cr: 15, st: 20 }, { hx: 4, hy: 4, wa: -128, lean: 38, cr: 10, run: 1, ox: 24, oy: -2 }, null],
-  arrow: [{ hx: 36, hy: -9, lean: -3, ox: -12, oy: -10, st: 17 }, { hx: 36, hy: -9, lean: 0, ox: -20, oy: -14, st: 17 }, null]
+  arrow: [{ hx: 36, hy: -9, lean: -3, ox: -12, oy: -10, st: 17 }, { hx: 36, hy: -9, lean: 0, ox: -27, oy: 4, st: 17 }, null]
 };
 FANIM.volley = FANIM.arrow;
 Object.assign(FANIM, {
@@ -183,6 +183,12 @@ function solve(a, b, l1, l2, bend, ground) {
   d = Math.max(d, Math.abs(l1 - l2) + 4); const g = Math.atan2(dy, dx) + Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)) * bend, j = [a[0] + Math.cos(g) * l1, a[1] + Math.sin(g) * l1], e = [a[0] + dx, a[1] + dy];
   return { j, e, a1: g - PI / 2, a2: Math.atan2(e[1] - j[1], e[0] - j[0]) - PI / 2 };
 }
+/* kol: dirsek hep aşağı ve arkaya bakar, el baş üstüne çıkınca öne döner. İki yön arasında kol kısalarak geçer; M (kişinin hafızası) geçişi birkaç kareye yayar, zıplamaz */
+function bendArm(a, b, l1, l2, M, key) {
+  let dx = b[0] - a[0], dy = b[1] - a[1], d = hyp(dx, dy) || 1; const m = l1 + l2 - 3; if (d > m) { dx *= m / d; dy *= m / d; d = m; }
+  const n = Math.max(d, Math.abs(l1 - l2) + 4), u = dx / d, v = dy / d; let K = clamp((u + v * v * clamp((d - 110) / 150, 0, 1)) * 5, -1, 1); if (M) { const dt = G.t - M.t, o = M[key]; if (o !== undefined && dt >= 0 && dt < 20) K = o + clamp(K - o, -.26 * dt, .26 * dt); M[key] = K; } const c = clamp((l1 * l1 + n * n - l2 * l2) / (2 * l1 * n), -1, 1), h = Math.sqrt(1 - c * c) * l1 * K, j = [a[0] + u * c * l1 - v * h, a[1] + v * c * l1 + u * h], e = [a[0] + dx, a[1] + dy];
+  return { j, e, a1: Math.atan2(j[1] - a[1], j[0] - a[0]) - PI / 2, a2: Math.atan2(e[1] - j[1], e[0] - j[0]) - PI / 2, k1: hyp(j[0] - a[0], j[1] - a[1]) / l1, k2: hyp(e[0] - j[0], e[1] - j[1]) / l2 };
+}
 /* A: {x,y,z,face,size,kit,P,run,walk,wpn,wo,rot,noShield,hurt} */
 const EYES = { raider: [[8, -120, 46], [90, -122, 46]], guard: [[-28, -152, 36], [108, -160, 40]], reis: [[-10, -132, 74], [118, -132, 74]] };
 function drawActor(c, A) {
@@ -198,7 +204,7 @@ function drawBody(c, A) {
   const R2 = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)], sh = [hip[0] + Math.sin(le) * s.T, hip[1] - Math.cos(le) * s.T], hand = s.hand || 1;
   let fa = [P.st + 2, 0], fb = [-P.st, 0]; if (run) { fa = [Math.sin(ph) * 19 + 2, Math.min(0, -Math.cos(ph) * 11)]; fb = [-Math.sin(ph) * 19, Math.min(0, Math.cos(ph) * 11)]; }
   const kick = P.kn > .3; if (kick) { fa = P.kn > 1.2 ? [44 * P.kn / 2, -38] : [24, -20]; fb = [-4, 0]; }
-  const leg = (f, n) => { const up = f[1] < -2, q = solve([hip[0] + s.hx[n ? 0 : 1], hip[1] + 14], [f[0] * Q0, f[1] * Q0 - s.ank], s.l[0], s.l[1], -1, !up), m = n ? '' : '2'; put(p['thigh' + m], hip[0] + s.hx[n ? 0 : 1], hip[1] + 14, q.a1); put(p['shin' + m], q.j[0], q.j[1], q.a2); put(p['boot' + m], q.e[0], q.e[1], up ? clamp(q.a2 * .8, -1.3, 1.1) : 0); };
+  const leg = (f, n) => { const up = f[1] < -.5, H = [hip[0] + s.hx[n ? 0 : 1], hip[1] + 14], m = n ? '' : '2', kq = Math.min(1, -f[1] / 9); let q = solve(H, [f[0] * Q0, f[1] * Q0 - s.ank], s.l[0], s.l[1], -1, !up), br = up ? clamp(q.a2 * .8, -1.3, 1.1) * kq : 0; if (up && !kick) q = solve(H, [f[0] * Q0, f[1] * Q0 - s.ank - Math.abs(Math.sin(br)) * 62], s.l[0], s.l[1], -1, false); put(p['thigh' + m], hip[0] + s.hx[n ? 0 : 1], hip[1] + 14, q.a1); put(p['shin' + m], q.j[0], q.j[1], q.a2); put(p['boot' + m], q.e[0], q.e[1], br); };
   const sway = Math.sin(t * .07 + (A.seed || 0)) * .02 - (run ? .1 + Math.sin(ph * 2) * .05 : 0) - le * .25;
   // arkadakiler: kuyruk, pelerin, sadak
   if (p.cape) { const q = R2(-105, -50, le); Art.cloth(c, p.cape, sh[0] + q[0], sh[1] + q[1], le * .5 + (run ? .42 : .03), (run ? -150 : -10) - le * 190, t * .11, F); }
@@ -208,18 +214,19 @@ function drawBody(c, A) {
   if (p.skirt) { const q = R2(s.skirt[0], s.skirt[1], le); put(p.skirt, hip[0] + q[0], hip[1] + q[1], le * .5 + sway * .5); }
   if (kick) leg(fa, 1);
   put(p.body, hip[0], hip[1], le); if (p.fur) put(p.fur, sh[0], sh[1], le * .9);
-  // kollar
-  const wa = P.wa * D2R, two = A.wpn === 'sword' || A.wpn === 'axe' || A.wpn === 'satir', hN = [sh[0] + (P.hx + 7) * Q0, sh[1] + P.hy * Q0], tw = clamp(P.hx / 40, -1, 1), rn = R2(s.sN[0] * (P.hx < 0 ? 1 + tw * .55 : 1), s.sN[1], le), N0 = [sh[0] + rn[0], sh[1] + rn[1]], N = solve(N0, hN, s.arm[0], s.arm[1], 1);
-  const grip = two && !A.freeOff, gd = A.wpn === 'axe' ? 190 : A.wpn === 'satir' ? 170 : 88, hF = grip ? [N.e[0] - Math.cos(wa) * gd, N.e[1] - Math.sin(wa) * gd] : [sh[0] + P.ox * Q0, sh[1] + P.oy * Q0], fw = clamp((hF[0] - sh[0]) / 330, 0, 1), rf = R2(lerp(s.sF[0], -80, fw), s.sF[1], le), F0 = [sh[0] + rf[0], sh[1] + rf[1]], O = solve(F0, hF, s.arm[0], s.arm[1], 1);
-  const arm = (q, r0, pau) => { put(p.up, r0[0], r0[1], q.a1); put(p.fo, q.j[0], q.j[1], q.a2); if (pau) { let g = q.a1; while (g > PI) g -= 2 * PI; while (g < -PI) g += 2 * PI; put(pau, r0[0], r0[1], clamp(g * .32, -.7, .7) + le * .5); } };
-  const high = N.e[1] < sh[1] - 60 || A.wpn === 'shield';
-  arm(O, F0, p.pauF); if (!grip) put(p.hand, O.e[0], O.e[1], O.a2 + PI / 2, hand);
-  if (!high) arm(N, N0, p.pauN);
+  /* kollar: gövdenin ve başın önünde. Omuz ve üst kol başın altında kalır, dirsek omuzdan yukarı çıkınca onlar da öne geçer.
+     Öndeki kol (O) ekranın solundaki omuzdadır, iki elle tutuşta öteki kolun üstünden geçer. */
+  const wa = P.wa * D2R, a = A.aimA !== undefined ? A.aimA : wa, w = A.wo || {}, two = A.wpn === 'sword' || A.wpn === 'axe' || A.wpn === 'satir', hN = [sh[0] + (P.hx + 7) * Q0, sh[1] + P.hy * Q0], tw = clamp(P.hx / 40, -1, 1), rn = R2(s.sN[0] * (P.hx < 0 ? 1 + tw * .55 : 1), s.sN[1], le), N0 = [sh[0] + rn[0], sh[1] + rn[1]], N = bendArm(N0, hN, s.arm[0], s.arm[1], A.mem, 'n'), e = N.e;
+  const grip = two && !A.freeOff, gd = A.wpn === 'axe' ? 190 : A.wpn === 'satir' ? 170 : 88; let hF = grip ? [e[0] - Math.cos(wa) * gd, e[1] - Math.sin(wa) * gd] : [sh[0] + P.ox * Q0, sh[1] + P.oy * Q0];
+  if (w.pull) { const k = Math.min(1, w.pull / 5), q = -66 - w.pull * Q0 * .8; hF = [lerp(hF[0], e[0] + Math.cos(a) * q, k), lerp(hF[1], e[1] + Math.sin(a) * q, k)]; }
+  const fw = clamp((hF[0] - sh[0]) / 330, 0, 1), rf = R2(lerp(s.sF[0], -80, fw), s.sF[1], le), F0 = [sh[0] + rf[0], sh[1] + rf[1]], O = bendArm(F0, hF, s.arm[0], s.arm[1], A.mem, 'o'); if (A.mem) A.mem.t = G.t;
+  const upper = (q, r0, pau) => { put(p.up, r0[0], r0[1], q.a1, 1, q.k1); if (pau) { let g = q.a1; while (g > PI) g -= 2 * PI; while (g < -PI) g += 2 * PI; put(pau, r0[0], r0[1], clamp(g * .32, -.7, .7) + le * .5); } }, fore = q => put(p.fo, q.j[0], q.j[1], q.a2, 1, q.k2);
+  const nUp = N.j[1] < sh[1] - 30, oUp = O.j[1] < sh[1] - 30, off = () => { fore(O); put(p.hand, O.e[0], O.e[1], O.a2 + PI / 2, hand); }, late = !grip && (A.wpn !== 'shield' || A.noShield || P.ox > Math.max(15, P.hx));
+  if (!nUp) upper(N, N0, p.pauN); if (!oUp) upper(O, F0, p.pauF);
   // baş
   { const q = R2(s.neck[0], s.neck[1], le), hx = sh[0] + q[0], hy = sh[1] + q[1], hr = le * .4; if (p.plume) { const u = R2(-49, -284, hr); Art.put(c, p.plume, hx + u[0], hy + u[1], hr + Math.sin(t * .09) * .05 - (run ? .16 : 0) - le * .3, F); } put(p[p.head2 && (A.hurt || t % 230 < 7) ? 'head2' : 'head'], hx, hy, hr); if (!F && EYES[K.kind]) for (const [ex, ey, er] of EYES[K.kind]) { const g = R2(ex, ey, hr); gl(c, hx + g[0], hy + g[1], er, '#ff6a2a', .95); } }
-  if (high) arm(N, N0, p.pauN);
+  if (nUp) upper(N, N0, p.pauN); if (oUp) upper(O, F0, p.pauF); fore(N); if (grip) fore(O); else if (!late) off();
   // silah ve el
-  const a = A.aimA !== undefined ? A.aimA : wa, w = A.wo || {}, e = N.e;
   if (A.wpn && A.wpn !== 'shield') {
     c.save(); c.translate(e[0], e[1]); c.rotate(a);
     if (A.wpn === 'bow') { const q = w.loaded ? 46 : 246; if (w.loaded) put(W.bolt, 0, -24, 0); put(W.bow, 0, 0, 0); c.lineCap = c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = F || INK; c.beginPath(); c.moveTo(252, -182); c.lineTo(q, -22); c.lineTo(252, 182); c.stroke(); }
@@ -229,6 +236,7 @@ function drawBody(c, A) {
   }
   if (grip) put(p.hand, O.e[0], O.e[1], a, hand); put(p.hand, e[0], e[1], a, hand);
   if (A.wpn === 'shield' && !A.noShield) { c.save(); c.translate(e[0] + 34, e[1]); c.scale(.86, 1); put(W.shield, 0, 0, A.spin || 0, 1.06); c.restore(); }
+  if (late) off();
   c.restore();
 }
 
@@ -249,12 +257,12 @@ function heroPose(p) {
   return I;
 }
 function drawHero(c, p, x, y, extra = {}) {
-  const dodge = p.s === 'dodge', P = heroPose(p), A = { kit: p.kk ? p.kk.hero : KIT.hero, W: p.kk ? p.kk.wpn : null, x, y, z: p.z, face: p.face, size: 1, P, run: p.moving && p.s !== 'dodge', walk: p.s === 'move' && P.run ? p.st * .5 : p.walk, wpn: p.w, noShield: p.noShield, hurt: p.s === 'hurt', wo: { loaded: p.ammo > 0, glow: p.cast ? 1 + p.cast.t / 30 : extra.glow }, freeOff: p.s === 'hold' || (p.s === 'move' && ['lsY', 'lk2', 'lsO', 'lsG'].includes(p.id)) };
+  const dodge = p.s === 'dodge', P = heroPose(p), A = { mem: p.mem || (p.mem = {}), kit: p.kk ? p.kk.hero : KIT.hero, W: p.kk ? p.kk.wpn : null, x, y, z: p.z, face: p.face, size: 1, P, run: p.moving && p.s !== 'dodge', walk: p.s === 'move' && P.run ? p.st * .5 : p.walk, wpn: p.w, noShield: p.noShield, hurt: p.s === 'hurt', wo: { loaded: p.ammo > 0, glow: p.cast ? 1 + p.cast.t / 30 : extra.glow }, freeOff: p.s === 'hold' || (p.s === 'move' && ['lsY', 'lk2', 'lsO', 'lsG'].includes(p.id)) };
   if (dodge) { const q = p.st / RULES.dodge.frames; A.rot = eio(Math.min(1, q * 1.25)) * 2 * PI; A.P = { ...P, cr: 17, st: 6, lean: 24, hx: 8, hy: 14 }; A.z = Math.sin(q * PI) * 8; }
   if (p.s === 'dead') { A.rot = -Math.min(1, p.st / 16) * 1.5; A.z = -18 * Math.min(1, p.st / 16); }
   if ((p.id === 'shS' || p.id === 'raS') && p.s === 'move' && p.z > 0 && p.st > 2) A.rot = p.st / 14 * 2 * PI;
   if (p.s === 'move' && p.mv.spin) { const k = p.st - p.f[0]; if (k > 0 && k <= p.f[1]) A.face = Math.cos(k / (p.mv.multi ? p.mv.multi.every : p.f[1]) * 2 * PI) >= 0 ? p.face : -p.face; }
-  if (p.w === 'bow' && (p.s === 'move' && p.mv.am || p.s === 'aim')) { const d = p.s === 'aim' && !p.kk ? dirOf(p) : p.sd; if (d && Math.abs(d[1]) > .1) A.aimA = Math.atan2(d[1] * DY, Math.max(.35, d[0] * p.face)); }
+  if (p.w === 'bow' && (p.s === 'move' && p.mv.am || p.s === 'aim')) { const d = p.sd; if (d && Math.abs(d[1]) > .1) A.aimA = Math.atan2(d[1] * DY, Math.max(.35, d[0] * p.face)); }
   drawActor(c, A);
 }
 
@@ -305,14 +313,14 @@ function drawFoe(c, e) {
   }
   if (e.kind === 'dummy') return drawDummy(c, e, x, y);
   const I = { ...B, ...IDLE[e.kind] };
-  A = { kit: KIT.foe[e.kind], x, y, z: e.z || 0, face: e.face, size: e.K.size, walk: e.walk, run: e.moving, seed: e.seed, wpn: { raider: 'falchion', guard: 'axe', archer: 'fbow', reis: 'satir' }[e.kind], wo: {} };
+  A = { mem: e.bake ? null : e.mem || (e.mem = {}), kit: KIT.foe[e.kind], x, y, z: e.z || 0, face: e.face, size: e.K.size, walk: e.walk, run: e.moving, seed: e.seed, wpn: { raider: 'falchion', guard: 'axe', archer: 'fbow', reis: 'satir' }[e.kind], wo: {} };
   P = e.s === 'atk' ? animPose(e.aid, FANIM, I, e.at.f, e.st) : I;
   if (P.run) A.walk = e.st * .55; if (e.elit) A.size *= 1.14;
   if (e.s === 'atk' && e.at.spin && e.st > e.at.f[0] && e.st <= e.at.f[0] + e.at.f[1]) A.face = Math.cos((e.st - e.at.f[0]) / e.at.every * 2 * PI) >= 0 ? e.face : -e.face;
   if (e.s === 'atk' && e.st <= e.at.f[0]) { const q = e.st / e.at.f[0]; if (q > .5) A.x += Math.sin(G.t * 1.9) * (q - .5) * 4; }
   if (e.kind === 'archer') { const drawing = e.s === 'atk' && e.st <= e.at.f[0]; A.wo.pull = drawing ? Math.min(1, e.st / 24) * 26 : 0; if (e.aim !== null && e.s === 'atk') { const g = Math.atan2(Math.sin(e.aim) * DY, Math.cos(e.aim) * e.face); A.aimA = g; P = { ...P, hx: 26 + Math.cos(g) * 10, hy: -9 + Math.sin(g) * 26 }; } }
   if (e.s === 'held') { P = { ...I, lean: -10, hx: 2, hy: 22, wa: 60, cr: -4, ox: 4, oy: -14 }; A.z = 8; A.hurt = 1; }
-  if (e.s === 'stun') { P = { ...I, lean: -16 + Math.sin(e.st * .3) * 4, hx: 6, hy: 20, wa: 40, cr: 6 }; A.hurt = 1; }
+  if (e.s === 'stun') { P = { ...I, lean: -16 + Math.sin(e.st * .3) * 4, hx: 6, hy: 20, wa: 40, cr: 6, ox: -13, oy: 25 }; A.hurt = 1; }
   if (e.lift > 0 && e.s === 'stun') A.rot = -.5;
   if (e.s === 'thrown') A.rot = -e.st * .5;
   if (e.s === 'spawn') { if (e.st < 0) return; const q = Math.min(1, e.st / 26); A.z = (1 - eo(q)) * 240; alpha = Math.min(1, q * 3); A.sq = e.st > 24 ? (34 - e.st) / 10 * .16 : 0; }
@@ -362,7 +370,7 @@ function heroGround(c, p) {
 function aimMark(c, p) {
   const id = p.cast && p.s === 'cast' ? p.cast.id : p.s === 'move' && p.mv.rain && !p.fired ? 'rain' : '';
   if (RULES.drop[id]) { const [x, y] = spot(p, RULES.drop[id], id === 'rain' ? p.sd : undefined), r = (id === 'rain' ? p.mv.rain.r : MOVES[id].r) * U; at3(c, x, y, 1); c.save(); c.setLineDash([12, 9]); c.lineDashOffset = -G.t * .6; gRing(c, X(x), Y(y), r, INK, 6); gRing(c, X(x), Y(y), r, PAPER, 3); c.restore(); }
-  if (p.s === 'aim') { const [dx, dy] = dirOf(p), at = r => P3(p.x + dx * r, clamp(p.y + dy * r, -1, AH + 1)), a = at(1.1), b = at(9); base(c); c.save(); c.setLineDash([10, 12]); c.lineCap = 'round'; for (const [w, f] of [[5, SOFT], [2.6, p.st >= 22 ? GOLD : PAPER]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } c.restore(); }
+  if (p.s === 'aim') { const [dx, dy] = p.sd || dirOf(p), at = r => P3(p.x + dx * r, clamp(p.y + dy * r, -1, AH + 1)), a = at(1.1), b = at(9); base(c); c.save(); c.setLineDash([10, 12]); c.lineCap = 'round'; for (const [w, f] of [[5, SOFT], [2.6, p.st >= 22 ? GOLD : PAPER]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } c.restore(); }
 }
 function foeMarks(c, e) {
   const p = G.p, x = X(e.x), y = Y(e.y), H = KIT.foe[e.kind].sk.h * e.K.size * KIT.foe[e.kind].sk.sc + 6 + (e.z || 0);

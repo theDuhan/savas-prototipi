@@ -29,7 +29,7 @@ function tgt(e) {
 const M0 = { can: 0, hasar: 1, hafif: 1, agir: 1, guclu: 1, kabza: 1, uzun: 0, menzil: 0, hiz: 1, atil: 1, zirh: 1, dolum: 1, hedef: 0, hayalet: 0, iz: 0, kan: 0, buz: 0, dalga: 0, diken: 0, sonan: 0, emme: 0, anka: 0, yagma: 1 };
 const treeOf = p => { const k = p.w === 'shield' && G.shield ? 'fists' : p.w; return (G.trees && G.trees[k]) || COMBOS[k]; }, MV = id => (G.vm && G.vm[id]) || MOVES[id], holdFull = p => Math.max(6, Math.round(RULES.hold.full / p.M.dolum));
 
-function newStats() { return { t: 0, dealt: 0, taken: 0, power: 0, perfect: 0, dead: 0 }; }
+function newStats() { return { t: 0, dealt: 0, taken: 0, power: 0, perfect: 0, dead: 0, kill: 0, top: 0, kaldir: 0 }; }
 function newPlayer(w) {
   return {
     x: 14, y: 8, face: 1, hp: RULES.hp, max: RULES.hp, M: M0, w, s: 'idle', st: 0, mv: null, id: '', f: null, hit: new Set(), hs: 0, inv: 0,
@@ -90,7 +90,7 @@ function hitFoe(e, o) {
   d = Math.round(d); if (CO.on && !net) CO.hit(e, d, o, pw, M);
   e.hp -= d; e.flash = 7; e.hurtT = 90;
   if (K.dummy && e.hp < 1) e.hp = 1;
-  if (!net) { G.stats.dealt += d; if (pw) G.stats.power++; }
+  if (!net) { G.stats.dealt += d; G.stats.top = Math.max(G.stats.top, d); if (pw) G.stats.power++; }
   const stop = Math.round((pw ? RULES.stop.power : RULES.stop[o.hs || 'light']) * CFG.stop);
   e.hs = Math.max(e.hs, stop);
   if (o.melee) { G.p.hs = Math.max(G.p.hs, stop); if (pw) G.p.gold = G.p.id; }
@@ -109,7 +109,7 @@ function hitFoe(e, o) {
   else if (K.poise && st) st = Math.max(st, 45);
   if (st > 0) stunFoe(e, st);
   if (o.slow) e.slow = o.slow; if (M.buz && hv && !o.dot) e.slow = Math.max(e.slow, M.buz);
-  if ((M.kan && !hv && (o.melee || o.shot) || o.kan) && !K.dummy) e.kan = { t: 0, n: 6, d: (M.kan + (o.kan || 0)) * M.hasar };
+  if ((M.kan && !hv && (o.melee || o.shot) || o.kan) && !K.dummy) e.kan = { t: 0, n: 6, d: (M.kan + (o.kan || 0)) * M.hasar, by: net };
   if (o.lift && !K.poise && !K.dummy && st) e.lift = 30;
   const kb = (o.kb || 0) * (K.poise ? (st > 0 ? .45 : .12) : K.dummy ? 0 : 1);
   e.kx = (o.kx ?? 1) * kb / 4; e.ky = (o.ky ?? 0) * kb / 4;
@@ -125,10 +125,10 @@ function hitFoe(e, o) {
   if (e.hp <= 0) killFoe(e, o.kx ?? 1);
   return true;
 }
-function killFoe(e, kx = 0, other) { if (e.s === 'dead') return; e.s = 'dead'; e.st = 0; e.at = null; e.z = 0; e.vx = kx * .16; G.stats.dead++; sparks(e.x, e.y, 50, 16, '#e9b56a', 1.4); dust(e.x, e.y, 9); sfx('die'); if (G.p.M.emme && !other) heal(G.p, G.p.M.emme); if (!e.kd) { e.kd = 1; onKill(e); } }
+function killFoe(e, kx = 0, other) { if (e.s === 'dead') return; e.s = 'dead'; e.st = 0; e.at = null; e.z = 0; e.vx = kx * .16; G.stats.dead++; if (!other) G.stats.kill++; sparks(e.x, e.y, 50, 16, '#e9b56a', 1.4); dust(e.x, e.y, 9); sfx('die'); if (G.p.M.emme && !other) heal(G.p, G.p.M.emme); if (!e.kd) { e.kd = 1; onKill(e); } }
 function heal(p, n) { const q = Math.min(p.max - p.hp, n); if (q <= 0 || p.s === 'dead') return 0; p.hp += q; say(p.x, p.y, '+' + Math.round(q), '#9be08a', n > 9 ? 1.3 : .9); return q; }
 /* zamanla işleyen hasar: kanama ve ateş; sersemletmez, dondurmaz */
-function sting(e, d, col, net) { if (!alive(e)) return; d = Math.max(1, Math.round(d)); if (CO.gs && !net) CO.ev(['d', e.nid, d], e, d); e.hp -= d; if (e.K.dummy && e.hp < 1) e.hp = 1; e.hurtT = 90; G.stats.dealt += d; say(e.x + rnd(-.2, .2), e.y, String(d), col, .75); if (e.hp <= 0) killFoe(e, 0, net === 2); }
+function sting(e, d, col, net) { if (!alive(e)) return; d = Math.max(1, Math.round(d)); if (CO.gs && !net) CO.ev(['d', e.nid, d], e, d); e.hp -= d; if (e.K.dummy && e.hp < 1) e.hp = 1; e.hurtT = 90; if (net !== 2) G.stats.dealt += d; say(e.x + rnd(-.2, .2), e.y, String(d), col, .75); if (e.hp <= 0) killFoe(e, 0, net === 2); }
 /* küçük patlama: atıldığın yerde kalan fitil */
 function pop(x, y, r, d) { ring(x, y, r, '#ffb35c', 18, 8); sparks(x, y, 30, 12, '#ffb35c', 1.2); dust(x, y, 6); shake(4); sfx('slam'); for (const q of foes()) if (hyp(q.x - x, q.y - y) < r + q.r * .7) hitFoe(q, { d, stun: 24, kb: .6, kx: sgn(q.x - x || 1), hs: 'light' }); }
 /* yerde giden dalga: yolundaki herkesin içinden geçer */
@@ -172,7 +172,7 @@ function hitPlayer(src, dmg, o = {}) {
   if (p.ge) drop(p);
   p.kx = -from * RULES.hurt.kb / 4; p.hs = Math.round(5 * CFG.stop); p.inv = RULES.hurt.stun + RULES.hurt.inv; p.z = 0; p.path = ''; p.ct = 0; p.pw = false;
   sparks(p.x, p.y, 56, 10, '#ff6a4d', 1.2, -from); shake(7); sfx('hurt'); inp.buf = null;
-  if (p.hp <= 0 && p.M.anka && !G.anka && G.mode === 'oda') { G.anka = true; p.hp = Math.round(p.max * .35); setState(p, 'idle'); p.inv = 110; ring(p.x, p.y, 2.4, '#ff9a3c', 30, 12); sparks(p.x, p.y, 50, 26, '#ffb35c', 1.6); say(p.x, p.y, 'küllerinden doğdun', '#ffb35c', 1.1); shake(10); sfx('meteor'); for (const q of foes()) if (hyp(q.x - p.x, q.y - p.y) < 3) hitFoe(q, { d: 20, stun: 60, kb: 2, kx: sgn(q.x - p.x || 1), hs: 'heavy' }); return 'hit'; }
+  if (p.hp <= 0 && p.M.anka && !G.anka && G.mode === 'oda') { G.anka = true; UI.cardRow(); p.hp = Math.round(p.max * .35); setState(p, 'idle'); p.inv = 110; ring(p.x, p.y, 2.4, '#ff9a3c', 30, 12); sparks(p.x, p.y, 50, 26, '#ffb35c', 1.6); say(p.x, p.y, 'küllerinden doğdun', '#ffb35c', 1.1); shake(10); sfx('meteor'); for (const q of foes()) if (hyp(q.x - p.x, q.y - p.y) < 3) hitFoe(q, { d: 20, stun: 60, kb: 2, kx: sgn(q.x - p.x || 1), hs: 'heavy' }); return 'hit'; }
   if (p.hp <= 0 && !CFG.god && G.mode !== 'train') { p.hp = 0; setState(p, 'dead'); if (CO.on) CO.down(); else setPhase('dead'); }
   else { p.hp = Math.max(1, p.hp); setState(p, 'hurt'); p.hurtN = RULES.hurt.stun; }
   return 'hit';
@@ -219,14 +219,16 @@ function startDodge(p) {
   let dx = inp.dx, dy = inp.dy; if (!dx && !dy) dx = p.face;
   const l = hyp(dx, dy); p.dir = [dx / l, dy / l]; if (dx) p.face = sgn(dx);
   if (p.cast) { p.cast.rest = RULES.resume; p.cast.broken = true; }
-  setState(p, 'dodge'); p.lockT = 0; p.perf = false; p.path = ''; p.ct = 0; p.z = 0; dust(p.x, p.y, 5); sfx('dodge'); p.hit.clear();
+  p.cd.dash = RULES.dodge.frames; setState(p, 'dodge'); p.lockT = 0; p.perf = false; p.path = ''; p.ct = 0; p.z = 0; dust(p.x, p.y, 5); sfx('dodge'); p.hit.clear();
   if (p.M.iz) { const x = p.x, y = p.y, d = p.M.iz; zone({ k: 'fitil', x, y, r: 1.7, t: 0, dur: 32, fn() { pop(x, y, 1.7, d); } }); }
 }
+/* dash istendi ve bekleme süresi doldu mu; dolmadıysa tuş sırada bekler */
+const dz = (p, b) => !!b && b.b === 'D' && !(p.cd.dash > 0);
 /* Kombo ağacında bir sonraki düğümü bulur: karar yalnızca basılan tuşlara bağlı */
 function act(p) {
   const b = inp.buf; if (!b) return false;
   inp.buf = null;
-  if (b.b === 'D') { startDodge(p); return true; }
+  if (b.b === 'D') { if (p.cd.dash > 0) { inp.buf = b; return false; } startDodge(p); return true; }
   const dg = p.s === 'dodge' || p.grace > 0, dx = inp.dx || b.dx, face = dx ? sgn(dx) : 0, rev = face && face !== p.face, open = p.ct > 0 && p.path;
   if (p.cast && b.b === 'H') { p.cast.rest = 0; setState(p, 'cast'); if (face) p.face = face; sfx('charge'); return true; }
   if (p.w === 'rapier' && b.b === 'S' && p.mash > 0 && p.mashT > 0) { p.mash--; p.mashT = 44; return startMove(p, 'raQ', 0, 'raQ'); }
@@ -242,7 +244,7 @@ function act(p) {
   if (v[0] === '@') {
     if (v === '@guard' && p.broke) { sfx('no'); return false; }
     if (v === '@aim' && p.ammo <= 0) { sfx('dry'); say(p.x, p.y, 'boş: L ile doldur', '#ffe9c4', .8); return false; }
-    if (v === '@aim' && p.lockT > 0) p.face = sgn(p.lock[0] || p.face); else if (face) p.face = face;
+    if (v === '@aim') { p.sd = shotDir(p, face); if (p.sd[0]) p.face = sgn(p.sd[0]); } else if (face) p.face = face;
     if (v === '@guard') onMove('', key);
     setState(p, v.slice(1)); p.path = key; p.ct = 0; p.guardT = 0; p.rel = false; sfx(v === '@guard' ? 'raise' : v === '@aim' ? 'aim' : 'charge'); return true;
   }
@@ -292,7 +294,7 @@ function updPlayer(p) {
   const b = inp.buf;
   // vuruş ve toparlanma sırasında basılan tuş hareketin sonuna kadar beklenir
   const keep = p.s === 'dodge' || (p.s === 'move' && p.st > p.f[0]);
-  if (b && !keep && --b.t < 0) inp.buf = null;
+  if (b && !keep && !(b.b === 'D' && p.cd.dash > 0) && --b.t < 0) inp.buf = null;
 
   switch (p.s) {
     case 'idle': if (!act(p)) walk(p, 1); break;
@@ -307,7 +309,7 @@ function updPlayer(p) {
     }
     case 'move': updMove(p); break;
     case 'charge': // Rapier hamlesi
-      if (b && b.b === 'D') { act(p); break; }
+      if (dz(p, b)) { act(p); break; }
       if (!inp.held.H) p.rel = true;
       if (inp.dx) p.face = sgn(inp.dx);
       if (p.st === 30) { sfx('ready'); ring(p.x, p.y, .8, '#ffd23e', 10, 4); }
@@ -319,15 +321,15 @@ function updPlayer(p) {
       }
       break;
     case 'aim':
-      if (b && b.b === 'D') { act(p); break; }
+      if (dz(p, b)) { act(p); break; }
       if (!inp.held.H) p.rel = true;
-      walk(p, .4); p.lockT = 0;
+      walk(p, .4, false); // yürünür ama yön basıldığı anda kilitli
       if (p.st === aimN(p)) sfx('ready');
-      if (p.rel && p.st >= aimN(p)) startMove(p, 'arN', 0, 'H');
+      if (p.rel && p.st >= aimN(p)) { p.lock = p.sd; p.lockT = LOCK; startMove(p, 'arN', 0, 'H'); }
       break;
     case 'cast': {
       const c = p.cast; if (!c) { setState(p, 'idle'); break; }
-      if (b && b.b === 'D') { act(p); break; }
+      if (dz(p, b)) { act(p); break; }
       if (b && b.b === 'S') { inp.buf = null; blink(p); }
       if (!inp.held.H) { c.rest = RULES.resume; c.broken = true; setState(p, 'idle'); break; }
       walk(p, .5, false); c.t++;
@@ -337,7 +339,7 @@ function updPlayer(p) {
     }
     case 'guard':
       p.guardT++;
-      if (b && b.b === 'D') { act(p); break; }
+      if (dz(p, b)) { act(p); break; }
       if (b && b.b === 'L') { inp.buf = null; startMove(p, 'shB', inp.dx ? sgn(inp.dx) : 0, 'HL'); break; }
       if (!inp.held.H && p.guardT > 3) { setState(p, 'idle'); break; }
       walk(p, .45);
@@ -361,10 +363,10 @@ function updMove(p) {
   let m = p.mv; const hAt = m.holdAt || p.f[0];
   // ağır tutuluyorsa hazırlığın sonunda dolmayı bekle
   if (m.full && !p.fired && p.st >= hAt) {
-    if (p.chg > 0 && inp.buf && inp.buf.b === 'D') { p.z = 0; act(p); return; }
+    if (p.chg > 0 && dz(p, inp.buf)) { p.z = 0; act(p); return; }
     if (inp.held.H && p.chg < RULES.hold.max) {
       if (p.chg++ === 2) sfx('charge'); if (p.chg === holdFull(p)) { sfx('ready'); ring(p.x, p.y, .85, '#ffd23e', 12, 5); }
-      if (inp.dx && !m.bolt && !m.rain) p.face = sgn(inp.dx); 
+      if (inp.dx && !m.bolt && !m.rain && p.w !== 'bow') p.face = sgn(inp.dx); 
       p.st = hAt - 1; return;
     }
     p.fired = true;
@@ -397,7 +399,7 @@ function updMove(p) {
   if (m.volley && ph === 1 && k > 1 && (k - 1) % m.volley.every === 0 && (k - 1) / m.volley.every < m.volley.n) shootBolts(p, m);
   if (m.riposte && st === s + a + 1) sfx('no');
   if (ph === 2) {
-    if (inp.buf && inp.buf.b === 'D') { p.z = 0; act(p); return; }
+    if (dz(p, inp.buf)) { p.z = 0; act(p); return; }
     if (inp.buf && k - a >= r * .6 && !p.z) { p.ct = RULES.combo; p.s = 'idle'; if (act(p)) return; p.s = 'move'; }
   }
   if (st >= s + a + r) { p.z = 0; setState(p, 'idle'); p.pw = false; p.ct = RULES.combo; if (inp.buf) act(p); }
@@ -449,7 +451,7 @@ function holdFoe(p, b) {
   const e = p.ge; if (!e || !alive(e)) { p.ge = null; setState(p, 'idle'); return; }
   if (!e.K.dummy) { e.x = p.x + p.face * (e.r + .55); e.y = p.y; keepIn(e); }
   if (p.jabT > 0) p.jabT--;
-  if (b && b.b === 'D') { drop(p); act(p); return; }
+  if (dz(p, b)) { drop(p); act(p); return; }
   if (b && (b.b === 'S' || b.b === 'L') && p.jab < 4 && p.jabT <= 0) { inp.buf = null; p.jab++; p.jabT = 9; p.st = 4; hitFoe(e, { d: MOVES.lsG.jab, stun: 0, kb: 0, hs: 'kabza', melee: true }); onMove('lsG', 'S+'); if (!alive(e)) { p.ge = null; setState(p, 'idle'); return; } }
   if ((b && b.b === 'H') || p.st > 26) {
     if (b && b.b === 'H') inp.buf = null;
@@ -669,7 +671,7 @@ function updFoe(e) {
   if (e.flash > 0) e.flash--; if (e.hurtT > 0) e.hurtT--;
   if (e.hs > 0) { e.hs--; return; }
   if (e.kx || e.ky) { e.x += e.kx; e.y += e.ky; e.kx *= .75; e.ky *= .75; if (hyp(e.kx, e.ky) < .004) e.kx = e.ky = 0; keepIn(e); }
-  if (e.kan && alive(e) && ++e.kan.t % 28 === 0) { const q = e.kan; if (--q.n <= 0) e.kan = null; sting(e, q.d, '#ff6a5a', 1); fx({ k: 'mote', x: e.x + rnd(-.2, .2), y: e.y, z: rnd(40, 70), life: 14, col: '#d3453e' }); if (!alive(e)) return; }
+  if (e.kan && alive(e) && ++e.kan.t % 28 === 0) { const q = e.kan; if (--q.n <= 0) e.kan = null; sting(e, q.d, '#ff6a5a', q.by ? 2 : 1); fx({ k: 'mote', x: e.x + rnd(-.2, .2), y: e.y, z: rnd(40, 70), life: 14, col: '#d3453e' }); if (!alive(e)) return; }
   if (e.knT > 0) e.knT--; if (e.kImm > 0) e.kImm--; if (e.kStun > 0) e.kStun--;
   if (e.slow > 0) { e.slow--; e.acc += .55; if (e.acc < 1) return; e.acc -= 1; }
   if (e.cd > 0) e.cd--; if (e.cd2 > 0) e.cd2--;
